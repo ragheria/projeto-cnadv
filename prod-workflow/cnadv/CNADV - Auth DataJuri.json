@@ -1,4 +1,16 @@
 {
+  "name": "CNADV - Auth DataJuri",
+  "id": "4vMm6qr8IQhUy67J",
+  "versionId": "b341423b-710c-44e5-8352-12156687ad96",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "1Q9yA5m0od2HsgGf",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
   "nodes": [
     {
       "parameters": {},
@@ -41,11 +53,11 @@
             },
             {
               "name": "username",
-              "value": "pedro@nnadv.com.br"
+              "value": "<PREENCHER NO N8N>"
             },
             {
               "name": "password",
-              "value": "ProvEdu@@1"
+              "value": "<PREENCHER NO N8N>"
             }
           ]
         },
@@ -63,6 +75,8 @@
       ],
       "id": "0b1542f3-2152-4da5-96cd-1ddd7dac59c0",
       "name": "POST oauth/token",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000,
       "credentials": {
         "httpBasicAuth": {
           "id": "zoKH8nwZDz2OCnoa",
@@ -97,6 +111,7 @@
   },
   "pinData": {},
   "meta": {
-    "instanceId": "ba581e89662ad86916995065c64c89059e388688506b3ce260ed3ec7252352d8"
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
   }
 }
