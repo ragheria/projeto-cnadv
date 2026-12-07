@@ -38,3 +38,6 @@ yarn-error.log*
 # OS
 .DS_Store
 Thumbs.db
+
+# Config local do MCP (pode conter token)
+.mcp.json
