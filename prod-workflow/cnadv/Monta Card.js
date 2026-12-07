@@ -46,6 +46,7 @@ const LABELS = {
   'EXEC. MIGUEL': '6978327eb0d0a0a4a1cd3d8e',
   'EXEC. RENATA': '6978328b96ac01ac3dc1971b',
   'DIL - DILIGÊNCIAS': '69b98edff12b9016381bbc9c',
+  'HÍBRIDO': '6b131e9a4540e0b0a7a19e34',
 };
 return $input.all().map(item => {
   const a = item.json;
@@ -113,6 +114,10 @@ return $input.all().map(item => {
         ? addBizDays(fatalDate, -4).toISOString()
         : fatalDate.toISOString();
     }
+  } else {
+    // Sem prazo fatal: usa a data da atividade
+    const dataAtividade = parseBR(a.data);
+    if (dataAtividade) due = dataAtividade.toISOString();
   }
   if (isPrazo && a.observacao) {
     const m = a.observacao.match(/Data de disponibilização:\s*(\d{2}\/\d{2}\/\d{4})/);
@@ -130,13 +135,24 @@ return $input.all().map(item => {
     if (new Date(due).getTime() < pisoMs) due = new Date(pisoMs).toISOString();
   }
 
-  const idLabels = (a.etiquetas || '')
+  // Hora inicial (horario de Brasilia, UTC-3) substitui o padrao das 15:00
+  const hora = (a.hora || '').match(/^(\d{1,2}):(\d{2})/);
+  if (hora && due) {
+    const d = new Date(due);
+    d.setUTCHours(+hora[1] + 3, +hora[2], 0, 0);
+    due = d.toISOString();
+    // O Trello nao deve receber inicio depois do vencimento
+    if (start && new Date(start) > d) start = due;
+  }
+
+  const labelIds = [a.etiquetas, a.e, a.mo]
+    .filter(v => v)
+    .join(',')
     .split(',')
-    .map(e => e.trim().toUpperCase())
-    .filter(e => e)
-    .map(e => LABELS[e])
-    .filter(id => id)
-    .join(',');
+    .map(v => v.trim().toUpperCase())
+    .map(v => LABELS[v])
+    .filter(id => id);
+  const idLabels = [...new Set(labelIds)].join(',');
   const memberIds = [a['proprietario.nome'], a.r]
     .filter(n => n)
     .map(n => MEMBERS[n])
