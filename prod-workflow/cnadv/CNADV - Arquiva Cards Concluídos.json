@@ -1,4 +1,15 @@
 {
+  "name": "CNADV - Arquiva Cards Concluídos",
+  "id": "Ej5LD6Pv9zcThS7R",
+  "versionId": "7ee06abd-b1fd-49a2-9194-367564592ba1",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true
+  },
   "nodes": [
     {
       "parameters": {},
@@ -184,6 +195,7 @@
   },
   "pinData": {},
   "meta": {
-    "instanceId": "ba581e89662ad86916995065c64c89059e388688506b3ce260ed3ec7252352d8"
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
   }
 }

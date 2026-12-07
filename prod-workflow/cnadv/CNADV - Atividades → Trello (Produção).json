@@ -1,42 +1,54 @@
 {
+  "name": "CNADV - Atividades → Trello (Produção)",
+  "id": "7d0RgI34G2qsYziN",
+  "versionId": "6fcdc1ae-b100-4f0a-8fd0-e8f48a2b03a2",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "binaryMode": "separate",
+    "timeSavedMode": "dynamic",
+    "errorWorkflow": "1Q9yA5m0od2HsgGf",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
   "nodes": [
     {
       "parameters": {
-        "workflowId": {
-          "__rl": true,
-          "value": "4vMm6qr8IQhUy67J",
-          "mode": "id"
-        },
-        "options": {}
+        "jsCode": "// Token de API (djapi_) vai pela credencial do nó GET; aqui só a data do dia (Fortaleza/SP, UTC-3)\nconst hoje = new Date(Date.now() - 3 * 60 * 60 * 1000);\nconst dd = String(hoje.getUTCDate()).padStart(2, '0');\nconst mm = String(hoje.getUTCMonth() + 1).padStart(2, '0');\nconst yyyy = hoje.getUTCFullYear();\nreturn [{ json: { hoje: dd + '/' + mm + '/' + yyyy } }];"
       },
-      "id": "e9d773db-8a2f-421d-ab08-ede8a3b3f201",
-      "name": "Auth DataJuri",
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.1,
-      "position": [
-        -3008,
-        -160
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "const bearer = $input.first().json.access_token;\nconst hoje = new Date(Date.now() - 3 * 60 * 60 * 1000);\nconst dd = String(hoje.getUTCDate()).padStart(2, '0');\nconst mm = String(hoje.getUTCMonth() + 1).padStart(2, '0');\nconst yyyy = hoje.getUTCFullYear();\nreturn [{ json: { bearer, hoje: dd + '/' + mm + '/' + yyyy } }];"
-      },
-      "id": "e8fab4ce-9de6-42d2-a21b-fc1231076dd5",
+      "id": "28b0be40-2296-4086-bee9-7fcb7adeb790",
       "name": "Prepara Contexto",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -2784,
-        -160
+        -7200,
+        -272
       ]
     },
     {
       "parameters": {
-        "url": "https://api.datajuri.com.br/v1/entidades/Atividade",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
-        "sendQuery": true,
+        "options": {
+          "pagination": {
+            "pagination": {
+              "completeExpression": "={{ ($response.body.rows || []).length < 1000 }}",
+              "limitPagesFetched": true,
+              "maxRequests": 10,
+              "paginationCompleteWhen": "other",
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "page",
+                    "type": "qs",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "queryParameters": {
           "parameters": [
             {
@@ -45,7 +57,7 @@
             },
             {
               "name": "pageSize",
-              "value": "100"
+              "value": "1000"
             },
             {
               "name": "removerHtml",
@@ -53,47 +65,42 @@
             },
             {
               "name": "campos",
-              "value": "id,assunto,status,tipoAtividade,dataPrazoFatal,data,dataCadastro,prioridade,proprietario.nome,r,processo.pasta,processo.cliente.nome,processo.adverso.nome,processo.tipoAcao,processo.natureza,pessoa.nome,observacao,ordemServico.numero,ordemServicoId,listaAndamentoOrdemServicoStr,relativoa,criadoPor.nome,tempoEmAbertoStr,codigoAtividade,etiquetas"
+              "value": "assunto,status,tipoAtividade,dataPrazoFatal,data,dataCadastro,prioridade,proprietario.nome,r,processo.pasta,processo.cliente.nome,processo.adverso.nome,processo.tipoAcao,processo.natureza,pessoa.nome,observacao,ordemServico.numero,listaAndamentoOrdemServicoStr,relativoa,criadoPor.nome,tempoEmAbertoStr,codigoAtividade,etiquetas"
             }
           ]
         },
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "={{ \"Bearer \" + $json.bearer }}"
-            }
-          ]
-        },
-        "options": {}
+        "sendQuery": true,
+        "url": "https://api.datajuri.com.br/v1/entidades/Atividade"
       },
-      "id": "fe5c358f-f0ad-46e3-a8ec-6e80d1126cda",
+      "id": "c46c1f5d-91cc-477e-8842-559a71c451e9",
       "name": "GET Atividades Hoje",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
       "position": [
-        -2560,
-        -160
+        -6976,
+        -272
       ],
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 3,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "bWQ6rpju76XzusgJ",
-          "name": "uazapi-iderol"
+          "id": "cADA7vaiA1HC7R0w",
+          "name": "DataJuri API – CNADV"
         }
       }
     },
     {
       "parameters": {
-        "jsCode": "const assuntosIgnorados = [\n  'PTE - Pedido de Protocolo Eletrônico',\n  'PRE - Pedido de Renúncia',\n  'SOLIC - Solicitação CJ',\n];\nconst rows = ($input.first().json.rows || [])\n  .filter(r => r.status !== 'Concluído')\n  .filter(r => !assuntosIgnorados.some(a => (r.assunto || '').startsWith(a)));\nif (rows.length === 0) return [];\nconsole.log('Atividades do dia: ' + rows.length);\nreturn rows.map(r => ({ json: r }));"
+        "jsCode": "const assuntosIgnorados = [\n  'PTE - Pedido de Protocolo Eletrônico',\n  'PRE - Pedido de Renúncia',\n  'SOLIC - Solicitação CJ',\n];\n// Com paginação, cada página chega como um item: junta as rows de todas\nconst todas = $input.all().flatMap(i => i.json.rows || []);\nconst rows = todas\n  .filter(r => r.status !== 'Concluído')\n  .filter(r => !assuntosIgnorados.some(a => (r.assunto || '').startsWith(a)));\nif (rows.length === 0) return [];\nconsole.log('Atividades do dia: ' + rows.length + ' (de ' + todas.length + ' lidas)');\nreturn rows.map(r => ({ json: r }));"
       },
-      "id": "dbe74ad4-70a8-4d1c-bbf5-f862ba8ec227",
+      "id": "96da03bb-c6d4-4590-a4d9-3de19e14d679",
       "name": "Extrai Atividades",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -2352,
-        -160
+        -6752,
+        -272
       ]
     },
     {
@@ -112,15 +119,16 @@
               "keyValue": "={{ $now.minus(1,'day').toISO() }}"
             }
           ]
-        }
+        },
+        "returnAll": true
       },
-      "id": "73a9f264-394d-43fb-8fcb-e9e325700345",
+      "id": "8fdc13d7-f904-42d2-bf6b-ff64a619b876",
       "name": "Lê Processados",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        -2128,
-        -160
+        -6528,
+        -272
       ],
       "executeOnce": true,
       "alwaysOutputData": true
@@ -129,39 +137,39 @@
       "parameters": {
         "jsCode": "const processadosIds = new Set(\n  $input.all()\n    .map(r => r.json.source_id)\n    .filter(id => id !== undefined && id !== null && id !== '')\n    .map(String)\n);\nconst atividades = $('Extrai Atividades').all();\nconst novas = atividades.filter(a => a.json.id !== undefined && !processadosIds.has(String(a.json.id)));\nif (novas.length === 0) return [];\nconsole.log('Atividades novas: ' + novas.length + ' de ' + atividades.length + ' do dia');\nreturn novas;"
       },
-      "id": "8b896975-af06-4ae6-8457-1cbacd03f12d",
+      "id": "e335bb74-551f-49cc-a088-745728d458cb",
       "name": "Filtra Novos",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -1904,
-        -160
+        -6304,
+        -272
       ]
     },
     {
       "parameters": {
         "jsCode": "console.log('Loop concluído: ' + new Date().toISOString());\nreturn [{ json: { execucao: new Date().toISOString(), status: 'done' } }];"
       },
-      "id": "ccbe98f8-f146-4aab-9b07-41187e03490c",
+      "id": "2c3da063-4999-4250-a5d3-ef12ff92f09a",
       "name": "Log Execução",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -1472,
-        -288
+        -5856,
+        -464
       ]
     },
     {
       "parameters": {
-        "jsCode": "const MEMBERS = {\n  'Renata da Silva Penna': '6642354d61968e43b9480c53',\n  'Miguel Gid Rolim de Moura Moreira': '68af16fc62cf60db6ffcc762',\n  'Lucas Marcos Cardoso de Oliveira': '687e20529f04cede3dbd46bd',\n  'Pedro Nascimento': '65d4d5a8d2e91b3b116105ea',\n  'Paula Chrispim': '650cbb3bd26b9433fc7ea9fb',\n};\nconst LABELS = {\n  'SOLIC - CJ': '664209da1dc51400ebd577e4',\n  'EMITIR GUIA': '664209da1dc51400ebd577e5',\n  'REUNIÃO': '664209da1dc51400ebd577e8',\n  'CONCLUÍDO': '66420ac875170ace07bac993',\n  'PRZ - PRAZO': '66420ac975170ace07bacadd',\n  'DEFESA': '66420aca75170ace07bacf8c',\n  'FAZER': '66420aca75170ace07bacfe5',\n  'CANCELADO': '66420aca75170ace07bad017',\n  'NOTIFICAÇÃO': '66420acb75170ace07bad28a',\n  'PROV - PROVIDÊNCIAS': '66420af7e678eb6714cd920a',\n  'PAT - PAUTA JULGAMENTO': '66420b06b6fe85b80bb5da80',\n  'AÇÃO JUDICIAL': '66420b143b71fcec9bbd125e',\n  'URGENTE': '66420b153b71fcec9bbd180c',\n  'BLOQUEIO': '66420c025a3d6d29b804fc13',\n  'GUILHERME': '66420c035a3d6d29b804fde2',\n  'ACOMPANHAMENTO': '66423be843c3ca948514246e',\n  'SEMANAL': '66423c0033a5b93d51c18486',\n  'AUDIÊNCIA': '66475e9034cb06b7480d4655',\n  'UNA': '66475ea8efed752eeda9f0a4',\n  'VIRTUAL': '66475ebec4d8fc8c798a1295',\n  'NEGOCIAÇÃO': '664bbbf100dfb1b8a4b74ef7',\n  'SUSPENSO - AG. DOCS': '66571cccd9999f11ef6d9c17',\n  'RETIRADO DE PAUTA': '665f19f3fa67ff3e0f07b0e0',\n  'IMPORTANTE': '66636a850b7f05a943da214b',\n  'EXCLUSIVO FS': '66684da0ebc97fd9754992ef',\n  'SEM ASSINATURA': '668d7080d41f7e495c91588f',\n  'SEM DOCUMENTOS': '668d70b3547f13e50c3e2fc0',\n  'RELATÓRIO ESPECÍFICO': '66acb90bb36724c724a19e13',\n  'PLANO EMPRESARIAL': '683d9c39267eb39cf023ff15',\n  'CONTRATO': '688222c510c56bf34c41bc6f',\n  'CONSULTA': '68822313cdcec529d0d86196',\n  'SERVIÇO CONSULTIVO': '6882235d71b29969209f4283',\n  'PERÍCIA': '68adefd44f1128d56c852ad6',\n  'PRESENCIAL': '68b1cfddb69905f441bfc6b1',\n  'LEILÃO': '68b85af7121994f4f3bbbd6c',\n  'SUSPENSÃO RECESSO': '694430c2e17e1d90c59c7432',\n  'EXEC. MIGUEL': '6978327eb0d0a0a4a1cd3d8e',\n  'EXEC. RENATA': '6978328b96ac01ac3dc1971b',\n  'DIL - DILIGÊNCIAS': '69b98edff12b9016381bbc9c',\n};\nreturn $input.all().map(item => {\n  const a = item.json;\n  const titulo = a.assunto || 'Sem assunto';\n\n  const linhas = [];\n  if (a.dataPrazoFatal)       linhas.push('**⏰ Prazo Fatal: ' + a.dataPrazoFatal + '**');\n  if (a.relativoa === 'Processo') {\n    if (a['processo.pasta'])        linhas.push('[📁 Processo: ' + a['processo.pasta'] + '](https://dj36.datajuri.com.br/app/#/lista/Processo/' + a.processoId + '?tab=detalhes&area=principal)');\n    if (a['processo.cliente.nome']) linhas.push('👤 Cliente: ' + a['processo.cliente.nome']);\n    if (a['processo.adverso.nome']) linhas.push('⚔️ Adverso: ' + a['processo.adverso.nome']);\n    if (a['processo.tipoAcao'])     linhas.push('📋 Ação: ' + a['processo.tipoAcao']);\n  } else if (a.relativoa === 'OrdemServico') {\n    if (a['ordemServico.numero'])   linhas.push('[📋 OS: ' + a['ordemServico.numero'] + '](https://dj36.datajuri.com.br/app/#/lista/OrdemServico/' + a.ordemServicoId + '?tab=detalhes&area=principal)');\n    if (a['pessoa.nome'])           linhas.push('👤 Cliente: ' + a['pessoa.nome']);\n  } else {\n    if (a['processo.pasta'])        linhas.push('[📁 Processo: ' + a['processo.pasta'] + '](https://dj36.datajuri.com.br/app/#/lista/Processo/' + a.processoId + '?tab=detalhes&area=principal)');\n    if (a['processo.adverso.nome']) linhas.push('⚔️ Adverso: ' + a['processo.adverso.nome']);\n    if (a['pessoa.nome'])           linhas.push('👤 Pessoa: ' + a['pessoa.nome']);\n  }\n  if (a['proprietario.nome']) linhas.push('👩‍💼 Responsável: ' + a['proprietario.nome']);\n  if (a.r)                    linhas.push('👥 Revisor: ' + a.r);\n  if (a.tipoAtividade)        linhas.push('🏷️ Tipo: ' + a.tipoAtividade);\n  if (a.observacao) {\n    linhas.push('');\n    linhas.push('📝 Observação:');\n    linhas.push(a.observacao.substring(0, 800));\n  }\n  if (a.relativoa === 'OrdemServico' && a.listaAndamentoOrdemServicoStr) {\n    linhas.push('');\n    linhas.push('📋 Histórico OS:');\n    linhas.push(a.listaAndamentoOrdemServicoStr.substring(0, 600));\n  }\n  linhas.push('');\n  linhas.push('---');\n  linhas.push('[Source: DataJuri | Module: Atividade | ID: ' + a.id + '](https://dj36.datajuri.com.br/app/#/lista/Compromisso/' + a.id + '?tab=detalhes&area=principal)');\n\n  const desc = linhas.join('\\n');\n\n  function parseBR(str) {\n    const p = (str || '').split('/');\n    if (p.length !== 3) return null;\n    return new Date(Date.UTC(+p[2], +p[1] - 1, +p[0], 18, 0, 0));\n  }\n  function addBizDays(date, n) {\n    const d = new Date(date);\n    const dir = n >= 0 ? 1 : -1;\n    let rem = Math.abs(n);\n    while (rem > 0) {\n      d.setUTCDate(d.getUTCDate() + dir);\n      const dow = d.getUTCDay();\n      if (dow !== 0 && dow !== 6) rem--;\n    }\n    return d;\n  }\n\n  const isPrazo = a.tipoAtividade === 'Compromisso (Prazo)';\n  let due = null;\n  let start = null;\n\n  if (a.dataPrazoFatal) {\n    const fatalDate = parseBR(a.dataPrazoFatal);\n    if (fatalDate) {\n      due = isPrazo\n        ? addBizDays(fatalDate, -2).toISOString()\n        : fatalDate.toISOString();\n    }\n  }\n  if (isPrazo && a.observacao) {\n    const m = a.observacao.match(/Data de disponibilização:\\s*(\\d{2}\\/\\d{2}\\/\\d{4})/);\n    if (m) {\n      const dispDate = parseBR(m[1]);\n      if (dispDate) start = addBizDays(dispDate, 2).toISOString();\n    }\n  }\n\n  const idLabels = (a.etiquetas || '')\n    .split(',')\n    .map(e => e.trim().toUpperCase())\n    .filter(e => e)\n    .map(e => LABELS[e])\n    .filter(id => id)\n    .join(',');\n  const memberIds = [a['proprietario.nome'], a.r]\n    .filter(n => n)\n    .map(n => MEMBERS[n])\n    .filter(id => id);\n  const idMembers = [...new Set(memberIds)].join(',');\n  return { json: { name: titulo, desc, due, start, idLabels, idMembers } };\n});"
+        "jsCode": "const MEMBERS = {\n  'Renata da Silva Penna': '6642354d61968e43b9480c53',\n  'Miguel Gid Rolim de Moura Moreira': '68af16fc62cf60db6ffcc762',\n  'Lucas Marcos Cardoso de Oliveira': '687e20529f04cede3dbd46bd',\n  'Pedro Nascimento': '65d4d5a8d2e91b3b116105ea',\n  'Paula Chrispim': '650cbb3bd26b9433fc7ea9fb',\n  'Controladoria Jurídica':'69f8aea17c588ac2b1f59b25',\n};\nconst LABELS = {\n  'SOLIC - CJ': '664209da1dc51400ebd577e4',\n  'EMITIR GUIA': '664209da1dc51400ebd577e5',\n  'REUNIÃO': '664209da1dc51400ebd577e8',\n  'CONCLUÍDO': '66420ac875170ace07bac993',\n  'PRZ - PRAZO': '66420ac975170ace07bacadd',\n  'DEFESA': '66420aca75170ace07bacf8c',\n  'FAZER': '66420aca75170ace07bacfe5',\n  'CANCELADO': '66420aca75170ace07bad017',\n  'NOTIFICAÇÃO': '66420acb75170ace07bad28a',\n  'PROV - PROVIDÊNCIAS': '66420af7e678eb6714cd920a',\n  'PAT - PAUTA JULGAMENTO': '66420b06b6fe85b80bb5da80',\n  'AÇÃO JUDICIAL': '66420b143b71fcec9bbd125e',\n  'URGENTE': '66420b153b71fcec9bbd180c',\n  'BLOQUEIO': '66420c025a3d6d29b804fc13',\n  'GUILHERME': '66420c035a3d6d29b804fde2',\n  'ACOMPANHAMENTO': '66423be843c3ca948514246e',\n  'SEMANAL': '66423c0033a5b93d51c18486',\n  'AUDIÊNCIA': '66475e9034cb06b7480d4655',\n  'UNA': '66475ea8efed752eeda9f0a4',\n  'VIRTUAL': '66475ebec4d8fc8c798a1295',\n  'NEGOCIAÇÃO': '664bbbf100dfb1b8a4b74ef7',\n  'SUSPENSO - AG. DOCS': '66571cccd9999f11ef6d9c17',\n  'RETIRADO DE PAUTA': '665f19f3fa67ff3e0f07b0e0',\n  'IMPORTANTE': '66636a850b7f05a943da214b',\n  'EXCLUSIVO FS': '66684da0ebc97fd9754992ef',\n  'SEM ASSINATURA': '668d7080d41f7e495c91588f',\n  'SEM DOCUMENTOS': '668d70b3547f13e50c3e2fc0',\n  'RELATÓRIO ESPECÍFICO': '66acb90bb36724c724a19e13',\n  'PLANO EMPRESARIAL': '683d9c39267eb39cf023ff15',\n  'CONTRATO': '688222c510c56bf34c41bc6f',\n  'CONSULTA': '68822313cdcec529d0d86196',\n  'SERVIÇO CONSULTIVO': '6882235d71b29969209f4283',\n  'PERÍCIA': '68adefd44f1128d56c852ad6',\n  'PRESENCIAL': '68b1cfddb69905f441bfc6b1',\n  'LEILÃO': '68b85af7121994f4f3bbbd6c',\n  'SUSPENSÃO RECESSO': '694430c2e17e1d90c59c7432',\n  'EXEC. MIGUEL': '6978327eb0d0a0a4a1cd3d8e',\n  'EXEC. RENATA': '6978328b96ac01ac3dc1971b',\n  'DIL - DILIGÊNCIAS': '69b98edff12b9016381bbc9c',\n};\nreturn $input.all().map(item => {\n  const a = item.json;\n  const titulo = a.assunto || 'Sem assunto';\n\n  const linhas = [];\n  if (a.dataPrazoFatal)       linhas.push('**⏰ Prazo Fatal: ' + a.dataPrazoFatal + '**');\n  if (a.relativoa === 'Processo') {\n    if (a['processo.pasta'])        linhas.push('[📁 Processo: ' + a['processo.pasta'] + '](https://dj36.datajuri.com.br/app/#/lista/Processo/' + a.processoId + '?tab=detalhes&area=principal)');\n    if (a['processo.cliente.nome']) linhas.push('👤 Cliente: ' + a['processo.cliente.nome']);\n    if (a['processo.adverso.nome']) linhas.push('⚔️ Adverso: ' + a['processo.adverso.nome']);\n    if (a['processo.tipoAcao'])     linhas.push('📋 Ação: ' + a['processo.tipoAcao']);\n  } else if (a.relativoa === 'OrdemServico') {\n    if (a['ordemServico.numero'])   linhas.push('[📋 OS: ' + a['ordemServico.numero'] + '](https://dj36.datajuri.com.br/app/#/lista/OrdemServico/' + a.ordemServicoId + '?tab=detalhes&area=principal)');\n    if (a['pessoa.nome'])           linhas.push('👤 Cliente: ' + a['pessoa.nome']);\n  } else {\n    if (a['processo.pasta'])        linhas.push('[📁 Processo: ' + a['processo.pasta'] + '](https://dj36.datajuri.com.br/app/#/lista/Processo/' + a.processoId + '?tab=detalhes&area=principal)');\n    if (a['processo.adverso.nome']) linhas.push('⚔️ Adverso: ' + a['processo.adverso.nome']);\n    if (a['pessoa.nome'])           linhas.push('👤 Pessoa: ' + a['pessoa.nome']);\n  }\n  if (a['proprietario.nome']) linhas.push('👩‍💼 Responsável: ' + a['proprietario.nome']);\n  if (a.r)                    linhas.push('👥 Revisor: ' + a.r);\n  if (a.tipoAtividade)        linhas.push('🏷️ Tipo: ' + a.tipoAtividade);\n  if (a.observacao) {\n    linhas.push('');\n    linhas.push('📝 Observação:');\n    linhas.push(a.observacao.substring(0, 800));\n  }\n  if (a.relativoa === 'OrdemServico' && a.listaAndamentoOrdemServicoStr) {\n    linhas.push('');\n    linhas.push('📋 Histórico OS:');\n    linhas.push(a.listaAndamentoOrdemServicoStr.substring(0, 600));\n  }\n  linhas.push('');\n  linhas.push('---');\n  linhas.push('[Source: DataJuri | Module: Atividade | ID: ' + a.id + '](https://dj36.datajuri.com.br/app/#/lista/Compromisso/' + a.id + '?tab=detalhes&area=principal)');\n\n  const desc = linhas.join('\\n');\n\n  function parseBR(str) {\n    const p = (str || '').split('/');\n    if (p.length !== 3) return null;\n    return new Date(Date.UTC(+p[2], +p[1] - 1, +p[0], 18, 0, 0));\n  }\n  function addBizDays(date, n) {\n    const d = new Date(date);\n    const dir = n >= 0 ? 1 : -1;\n    let rem = Math.abs(n);\n    while (rem > 0) {\n      d.setUTCDate(d.getUTCDate() + dir);\n      const dow = d.getUTCDay();\n      if (dow !== 0 && dow !== 6) rem--;\n    }\n    return d;\n  }\n\n  const isPrazo = a.tipoAtividade === 'Compromisso (Prazo)';\n  let due = null;\n  let start = null;\n\n  if (a.dataPrazoFatal) {\n    const fatalDate = parseBR(a.dataPrazoFatal);\n    if (fatalDate) {\n      due = isPrazo\n        ? addBizDays(fatalDate, -4).toISOString()\n        : fatalDate.toISOString();\n    }\n  }\n  if (isPrazo && a.observacao) {\n    const m = a.observacao.match(/Data de disponibilização:\\s*(\\d{2}\\/\\d{2}\\/\\d{4})/);\n    if (m) {\n      const dispDate = parseBR(m[1]);\n      if (dispDate) start = addBizDays(dispDate, 2).toISOString();\n    }\n  }\n\n  // Piso: em prazos curtos, due em D-4 nao pode cair antes do inicio (start) nem antes de hoje\n  if (isPrazo && due) {\n    const nowBR = new Date(Date.now() - 3 * 60 * 60 * 1000);\n    const hojePiso = Date.UTC(nowBR.getUTCFullYear(), nowBR.getUTCMonth(), nowBR.getUTCDate(), 18, 0, 0);\n    const pisoMs = Math.max(hojePiso, start ? new Date(start).getTime() : 0);\n    if (new Date(due).getTime() < pisoMs) due = new Date(pisoMs).toISOString();\n  }\n\n  const idLabels = (a.etiquetas || '')\n    .split(',')\n    .map(e => e.trim().toUpperCase())\n    .filter(e => e)\n    .map(e => LABELS[e])\n    .filter(id => id)\n    .join(',');\n  const memberIds = [a['proprietario.nome'], a.r]\n    .filter(n => n)\n    .map(n => MEMBERS[n])\n    .filter(id => id);\n  const idMembers = [...new Set(memberIds)].join(',');\n  return { json: { name: titulo, desc, due, start, idLabels, idMembers } };\n});"
       },
-      "id": "c66089b3-51ff-4f9b-9f4a-7e80662f1b9f",
+      "id": "fbb0fcec-32b0-45de-b5ca-b8250757a087",
       "name": "Monta Card",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -1472,
-        -64
+        -5856,
+        -272
       ]
     },
     {
@@ -205,13 +213,13 @@
         },
         "options": {}
       },
-      "id": "a9db2538-0f83-4485-a5c4-807d61671ede",
+      "id": "577d66ca-f3e8-4ee4-a985-18bb291fd0a0",
       "name": "Cria Card Trello",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
       "position": [
-        -1248,
-        -64
+        -5632,
+        -272
       ],
       "credentials": {
         "trelloApi": {
@@ -224,13 +232,13 @@
       "parameters": {
         "jsCode": "return $input.all().map(item => {\n  const trelloId = item.json.id || '';\n  const desc = item.json.desc || '';\n  const match = desc.match(/ID:\\s*(\\d+)/);\n  const sourceId = match ? match[1] : '';\n  return { json: {\n    source_id: sourceId,\n    assunto: item.json.name || '',\n    trello_card_id: trelloId,\n    criado_em: new Date().toISOString()\n  } };\n});"
       },
-      "id": "da596b84-d920-47d7-b752-05f7774b61f4",
+      "id": "5e3daa00-bc76-4520-8f4d-7d97ad783ef3",
       "name": "Prepara Registro",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -1024,
-        -64
+        -4976,
+        -256
       ]
     },
     {
@@ -251,37 +259,37 @@
         },
         "options": {}
       },
-      "id": "75bc7872-d4ff-48bd-a58a-889e819ed37e",
+      "id": "a1a46a5d-a981-4e02-bcd3-6ad175b80cce",
       "name": "Registra no DataTable",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        -800,
-        -64
+        -4768,
+        -256
       ]
     },
     {
       "parameters": {
         "options": {}
       },
-      "id": "3f881d20-379e-4ceb-893d-f0873ae00cea",
+      "id": "99b970cb-2c3d-425b-95c1-221c50eb3947",
       "name": "Loop Over Items1",
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
       "position": [
-        -1680,
-        -160
+        -6080,
+        -272
       ]
     },
     {
       "parameters": {},
-      "id": "681ddff1-5090-46cb-b295-e4e1623fd770",
+      "id": "70042eac-09b8-4ae4-b62b-f390580b4bf0",
       "name": "Teste Manual",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        -3280,
-        -80
+        -7648,
+        -208
       ]
     },
     {
@@ -298,10 +306,10 @@
       "type": "n8n-nodes-base.executionData",
       "typeVersion": 1.1,
       "position": [
-        -1264,
-        -288
+        -5632,
+        -464
       ],
-      "id": "31bede2e-604a-4971-9bb7-c82b058161a5",
+      "id": "68b59caa-71d7-4b40-9865-60a2f15f3873",
       "name": "Execution Data"
     },
     {
@@ -315,13 +323,13 @@
           ]
         }
       },
-      "id": "bab305eb-d950-4f18-a415-6c95c765f8c1",
+      "id": "f9d8cc43-2481-40bf-bcbb-9a5dcd6d1bb7",
       "name": "A cada 1 minuto",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.3,
       "position": [
-        -3264,
-        -272
+        -7648,
+        -400
       ]
     },
     {
@@ -341,13 +349,13 @@
         },
         "options": {}
       },
-      "id": "b1c2d3e4-f5a6-7890-abcd-ef1234567890",
+      "id": "67405c87-14ba-448e-8cf5-1ea337146679",
       "name": "Atualiza Start Trello",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
       "position": [
-        -1136,
-        -64
+        -5200,
+        -384
       ],
       "credentials": {
         "trelloApi": {
@@ -362,7 +370,8 @@
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "strict"
+            "typeValidation": "strict",
+            "version": 2
           },
           "conditions": [
             {
@@ -380,28 +389,17 @@
         },
         "options": {}
       },
-      "id": "a1b2c3d4-e5f6-7890-abcd-ef0987654321",
+      "id": "44e9ffd8-2972-472f-b4a8-37d72fc3969c",
       "name": "Tem Start?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -1248,
-        80
+        -5408,
+        -272
       ]
     }
   ],
   "connections": {
-    "Auth DataJuri": {
-      "main": [
-        [
-          {
-            "node": "Prepara Contexto",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Prepara Contexto": {
       "main": [
         [
@@ -530,28 +528,6 @@
         ]
       ]
     },
-    "Teste Manual": {
-      "main": [
-        [
-          {
-            "node": "Auth DataJuri",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "A cada 1 minuto": {
-      "main": [
-        [
-          {
-            "node": "Auth DataJuri",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Atualiza Start Trello": {
       "main": [
         [
@@ -580,11 +556,33 @@
           }
         ]
       ]
+    },
+    "A cada 1 minuto": {
+      "main": [
+        [
+          {
+            "node": "Prepara Contexto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Teste Manual": {
+      "main": [
+        [
+          {
+            "node": "Prepara Contexto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},
   "meta": {
     "aiBuilderAssisted": true,
-    "instanceId": "ba581e89662ad86916995065c64c89059e388688506b3ce260ed3ec7252352d8"
+    "builderVariant": "mcp"
   }
 }

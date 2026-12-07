@@ -1,4 +1,13 @@
 {
+  "name": "CNADV - Explorador DataJuri",
+  "id": "oSRE3Z3woC2xalUm",
+  "versionId": "410b7d5c-fb4b-4639-b746-d230d1020ab7",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "binaryMode": "separate"
+  },
   "nodes": [
     {
       "parameters": {},
@@ -359,7 +368,6 @@
   },
   "pinData": {},
   "meta": {
-    "aiBuilderAssisted": true,
-    "instanceId": "ba581e89662ad86916995065c64c89059e388688506b3ce260ed3ec7252352d8"
+    "aiBuilderAssisted": true
   }
 }

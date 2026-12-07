@@ -4,7 +4,7 @@ const MEMBERS = {
   'Lucas Marcos Cardoso de Oliveira': '687e20529f04cede3dbd46bd',
   'Pedro Nascimento': '65d4d5a8d2e91b3b116105ea',
   'Paula Chrispim': '650cbb3bd26b9433fc7ea9fb',
-  'Controladoria Jurídica':'69f8aea17c588ac2b1f59b25'
+  'Controladoria Jurídica':'69f8aea17c588ac2b1f59b25',
 };
 const LABELS = {
   'SOLIC - CJ': '664209da1dc51400ebd577e4',
@@ -110,7 +110,7 @@ return $input.all().map(item => {
     const fatalDate = parseBR(a.dataPrazoFatal);
     if (fatalDate) {
       due = isPrazo
-        ? addBizDays(fatalDate, -2).toISOString()
+        ? addBizDays(fatalDate, -4).toISOString()
         : fatalDate.toISOString();
     }
   }
@@ -120,6 +120,14 @@ return $input.all().map(item => {
       const dispDate = parseBR(m[1]);
       if (dispDate) start = addBizDays(dispDate, 2).toISOString();
     }
+  }
+
+  // Piso: em prazos curtos, due em D-4 nao pode cair antes do inicio (start) nem antes de hoje
+  if (isPrazo && due) {
+    const nowBR = new Date(Date.now() - 3 * 60 * 60 * 1000);
+    const hojePiso = Date.UTC(nowBR.getUTCFullYear(), nowBR.getUTCMonth(), nowBR.getUTCDate(), 18, 0, 0);
+    const pisoMs = Math.max(hojePiso, start ? new Date(start).getTime() : 0);
+    if (new Date(due).getTime() < pisoMs) due = new Date(pisoMs).toISOString();
   }
 
   const idLabels = (a.etiquetas || '')
